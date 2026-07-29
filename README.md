@@ -60,17 +60,31 @@ This project is actively under development. Features, APIs, and data formats may
 
 ## Screenshots
 
-### Terrain Overview (10× Vertical Exaggeration)
-*[Coming soon: Interactive flyover view of full terrain with rivers and roads visible]*
+### Terrain Overview (Default 10× Vertical Exaggeration)
+![Terrain Overview](screenshots/01_terrain_overview.png)
+*Interactive 3D visualization of Newton County terrain with contour lines, fly-over camera mode, and terrain statistics visible.*
 
-### Close-up: River Channels
-*[Coming soon: Detail view showing blue river cylinders descending through valleys]*
+### High Vertical Exaggeration (30×)
+![High Exaggeration](screenshots/02_high_exaggeration_30x.png)
+*Dramatic 30× vertical exaggeration emphasizing terrain relief and mountain features. Demonstrates slider range and dramatic topographic visualization.*
 
-### Terraced Mode (10-meter Steps)
-*[Coming soon: Minecraft-style blocky elevation with flat-topped plateaus]*
+### Terraced Mode (Minecraft-Style 10-meter Steps)
+![Terraced Elevation](screenshots/03_terraced_mode_enabled.png)
+*Voxel-quantized terrain with flat-topped plateaus and stepped geometry. Creates blocky Minecraft-like appearance while maintaining physical accuracy.*
 
-### Terrain Variants Comparison
-*[Coming soon: Side-by-side comparison of balanced vs. high-frequency vs. smooth terrains]*
+### Orbit Camera Mode
+![Orbit View](screenshots/04_orbit_camera_mode.png)
+*Rotational 360-degree view demonstrating automatic orbital camera mode. Provides panoramic perspective of terrain topology.*
+
+### Fly-Over Mode (Automated Transect)
+![Flyover Mode](screenshots/05_fly_over_mode_default.png)
+*Automated west-to-east flyover along Buffalo River drainage. Shows dynamic camera animation and scenic low-altitude perspective.*
+
+### High-Frequency Terrain Variant
+![High-Frequency Detail](screenshots/06_high_frequency_terrain_variant.png)
+*7-octave Perlin noise variant showing fine-grained ridge and valley structure. Demonstrates terrain variant loading via dropdown selector.*
+
+**See [screenshots/README.md](screenshots/README.md) for detailed descriptions of each view.**
 
 ## Getting Started
 
@@ -184,7 +198,7 @@ python3 fetch_terrain.py
 
 ## Known Issues / WIP
 
-- [ ] Screenshots not yet captured
+- [x] Screenshots captured (6 views of different modes)
 - [ ] Real USGS/Copernicus data fetch sometimes rate-limited
 - [ ] River/roads cylinder rendering relies on manual orientation math
 - [ ] No mobile touch controls yet
