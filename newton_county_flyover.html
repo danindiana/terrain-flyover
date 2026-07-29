@@ -286,6 +286,10 @@
     geo.rotateX(-Math.PI/2);
     const pos=geo.attributes.position, col=new Float32Array(pos.count*3);
     const BANDS=Math.max(4,Math.round((maxFt-minFt)/CONTOUR_FT));
+
+    // Initialize color attribute before updateGeometry
+    geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+
     const updateGeometry=()=>{
       const useHF=terraced?hfStepped:hf;
       for(let i=0;i<pos.count;i++){
@@ -298,7 +302,6 @@
       geo.computeVertexNormals();
     };
     updateGeometry();
-    geo.setAttribute('color',new THREE.BufferAttribute(col,3));
 
     const terrain=new THREE.Group();
     terrain.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({
