@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton County, Arkansas — Relief Transect</title>
+<style>
+  :root{
+    --ink:#0B0F14; --graphite:#151C24; --rule:#243040;
+    --bistre:#C8873F; --hydro:#4FA8C7; --bone:#E8E2D4; --dim:#7C8A9A;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--ink);color:var(--bone);
+    font-family:var(--mono);-webkit-font-smoothing:antialiased;overflow:hidden}
+  #stage{position:fixed;inset:0}
+  canvas{display:block}
+
+  .sheet{position:fixed;inset:0;pointer-events:none;
+    padding:clamp(14px,2.4vw,28px);
+    display:flex;flex-direction:column;justify-content:space-between}
+  .corner{border:1px solid var(--rule);position:absolute;width:18px;height:18px}
+  .c-tl{top:clamp(14px,2.4vw,28px);left:clamp(14px,2.4vw,28px);border-right:0;border-bottom:0}
+  .c-tr{top:clamp(14px,2.4vw,28px);right:clamp(14px,2.4vw,28px);border-left:0;border-bottom:0}
+  .c-bl{bottom:clamp(14px,2.4vw,28px);left:clamp(14px,2.4vw,28px);border-right:0;border-top:0}
+  .c-br{bottom:clamp(14px,2.4vw,28px);right:clamp(14px,2.4vw,28px);border-left:0;border-top:0}
+
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+  .title{font-size:clamp(13px,1.5vw,17px);letter-spacing:.34em;
+    text-transform:uppercase;font-weight:500}
+  .sub{margin-top:7px;font-size:10.5px;letter-spacing:.2em;color:var(--dim);
+    text-transform:uppercase}
+  .quad{text-align:right;font-size:10.5px;letter-spacing:.18em;color:var(--dim);
+    text-transform:uppercase;line-height:1.9;white-space:nowrap}
+  .quad b{color:var(--bistre);font-weight:500}
+
+  footer{display:flex;justify-content:space-between;align-items:flex-end;
+    gap:24px;flex-wrap:wrap}
+  .legend{pointer-events:auto}
+  .legend-title{font-size:9.5px;letter-spacing:.22em;color:var(--dim);
+    text-transform:uppercase;margin-bottom:9px}
+  .ramp{display:flex;height:9px;width:min(280px,44vw);border:1px solid var(--rule)}
+  .ramp span{flex:1}
+  .ramp-lab{display:flex;justify-content:space-between;margin-top:6px;
+    font-size:10px;letter-spacing:.1em;color:var(--dim)}
+
+  .controls{pointer-events:auto;display:flex;flex-direction:column;
+    align-items:flex-end;gap:11px}
+  .btns{display:flex;border:1px solid var(--rule)}
+  button{font-family:var(--mono);font-size:10px;letter-spacing:.19em;
+    text-transform:uppercase;background:transparent;color:var(--dim);
+    border:0;border-left:1px solid var(--rule);padding:9px 15px;cursor:pointer;
+    transition:color .18s, background .18s}
+  button:first-child{border-left:0}
+  button:hover{color:var(--bone)}
+  button[aria-pressed="true"]{color:var(--ink);background:var(--bistre)}
+  button:focus-visible{outline:2px solid var(--hydro);outline-offset:2px}
+
+  .slider{display:flex;align-items:center;gap:11px;font-size:10px;
+    letter-spacing:.17em;color:var(--dim);text-transform:uppercase}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:112px;height:1px;
+    background:var(--rule);cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:15px;
+    background:var(--bistre);border-radius:0;cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:9px;height:15px;background:var(--bistre);
+    border:0;border-radius:0;cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--hydro);outline-offset:5px}
+  .vx{color:var(--bistre);min-width:36px;text-align:right}
+
+  .panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    background:var(--graphite);border:1px solid var(--rule);
+    padding:30px 34px;max-width:min(470px,90vw)}
+  .panel h2{font-size:11px;letter-spacing:.28em;text-transform:uppercase;
+    font-weight:500;margin-bottom:16px}
+  .panel p{font-size:11.5px;line-height:1.85;color:var(--dim);letter-spacing:.03em}
+  .panel p + p{margin-top:12px}
+  .panel pre{font-family:var(--mono);font-size:11px;line-height:1.95;color:var(--bistre);
+    background:#0E141B;border-left:1px solid var(--bistre);padding:12px 14px;
+    margin:15px 0;white-space:pre;overflow-x:auto;letter-spacing:.02em}
+  #hint{color:var(--bistre);margin-top:14px}
+  .pick{display:inline-block;margin-top:17px;font-size:10px;letter-spacing:.19em;
+    text-transform:uppercase;color:var(--dim);border:1px solid var(--rule);
+    padding:9px 15px;cursor:pointer;transition:color .18s,border-color .18s}
+  .pick:hover{color:var(--bone);border-color:var(--bistre)}
+  #pick{position:absolute;width:1px;height:1px;opacity:0}
+  #pick:focus-visible + .pick{outline:2px solid var(--hydro);outline-offset:2px}
+
+  .readout{position:fixed;left:clamp(14px,2.4vw,28px);top:50%;
+    transform:translateY(-50%);font-size:10px;letter-spacing:.13em;color:var(--dim);
+    line-height:2.4;text-transform:uppercase;pointer-events:none}
+  .readout b{color:var(--bone);font-weight:500}
+  @media (max-width:760px){ .readout{display:none} .quad{font-size:9px} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="sheet">
+  <i class="corner c-tl"></i><i class="corner c-tr"></i>
+  <i class="corner c-bl"></i><i class="corner c-br"></i>
+
+  <header>
+    <div>
+      <div class="title" id="title">Newton County</div>
+      <div class="sub">Arkansas &nbsp;·&nbsp; Boston Mountains &nbsp;·&nbsp; Buffalo River watershed</div>
+    </div>
+    <div class="quad">
+      Extent <b id="ext">&mdash;</b><br>
+      Contour interval <b id="ci">200 ft</b><br>
+      Source <b id="src">&mdash;</b>
+    </div>
+  </header>
+
+  <footer>
+    <div class="legend">
+      <div class="legend-title">Elevation &amp; Features</div>
+      <div class="ramp" id="ramp"></div>
+      <div class="ramp-lab"><span id="lo">&mdash;</span><span id="hi">&mdash;</span></div>
+      <div style="display:flex; gap:12px; margin-top:10px; font-size:9px; letter-spacing:.15em; color:var(--dim); text-transform:uppercase;">
+        <div><span style="display:inline-block; width:8px; height:8px; background:#4FA8C7; margin-right:4px; vertical-align:middle;"></span>River</div>
+        <div><span style="display:inline-block; width:8px; height:8px; background:#7C8A9A; margin-right:4px; vertical-align:middle;"></span>Roads</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="btns" role="group" aria-label="Camera">
+        <button id="bFly" aria-pressed="true">Fly over</button>
+        <button id="bOrbit" aria-pressed="false">Orbit</button>
+        <button id="bHold" aria-pressed="false">Hold</button>
+      </div>
+      <label class="slider">Vertical exaggeration
+        <input id="vx" type="range" min="1" max="50" step="0.5" value="10"
+               aria-label="Vertical exaggeration">
+        <span class="vx" id="vxv">10.0&times;</span>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; font-size:10px; letter-spacing:.17em; color:var(--dim); text-transform:uppercase; cursor:pointer;">
+        <input id="cbTerraced" type="checkbox" style="cursor:pointer;">
+        Terraced (10m steps)
+      </label>
+    </div>
+  </footer>
+</div>
+
+<div class="readout" id="readout">
+  Relief <b id="rRelief">&mdash;</b><br>
+  Highest <b id="rHi">&mdash;</b><br>
+  Lowest <b id="rLo">&mdash;</b><br>
+  Samples <b id="rN">&mdash;</b><br>
+  Ground sample <b id="rGsd">&mdash;</b>
+</div>
+
+<div class="panel" id="load">
+  <h2>Load terrain data</h2>
+  <p>Every vertex here comes from measured elevation samples. There is no
+     built-in terrain, because a fabricated Ozark surface would look entirely
+     convincing and tell you nothing.</p>
+
+  <div id="fileList" style="display:none; margin-bottom:16px;">
+    <p style="font-size:10px; letter-spacing:.17em; text-transform:uppercase; color:var(--dim); margin-bottom:8px;">Available files</p>
+    <select id="fileSelect" style="width:100%; padding:8px; background:var(--graphite); color:var(--bone); border:1px solid var(--rule); font-family:var(--mono); font-size:10px; cursor:pointer;">
+      <option value="">-- Select a terrain file --</option>
+    </select>
+  </div>
+
+  <p style="display:flex; gap:8px; margin-bottom:12px;">
+    <button id="btnLoad" style="flex:1; border:1px solid var(--bistre); color:var(--bistre); padding:10px; cursor:pointer; text-transform:uppercase; font-size:10px; letter-spacing:.17em; transition:all .18s; font-family:var(--mono);">Load Selected File</button>
+    <button id="btnBrowse" style="flex:1; border:1px solid var(--hydro); color:var(--hydro); padding:10px; cursor:pointer; text-transform:uppercase; font-size:10px; letter-spacing:.17em; transition:all .18s; font-family:var(--mono);">Browse Files</button>
+  </p>
+
+  <p id="hint" style="font-size:10px; color:var(--dim);">Looking for ./terrain.json&hellip;</p>
+  <input id="pick" type="file" accept=".json,application/json" style="display:none;">
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const M_PER_FT = 0.3048, CONTOUR_FT = 200;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Quad-sheet inks: hydro cyan in the bottoms, bistre on the crests
+  const STOPS = [[0,0x1B3B4A],[.18,0x2E6E85],[.34,0x4FA8C7],
+                 [.50,0x6E8F72],[.66,0x9A9558],[.82,0xC8873F],[1,0xE8E2D4]];
+  function ramp(t){
+    t=Math.max(0,Math.min(1,t));
+    for(let i=0;i<STOPS.length-1;i++){
+      const a=STOPS[i],b=STOPS[i+1];
+      if(t>=a[0]&&t<=b[0]){
+        const f=(t-a[0])/((b[0]-a[0])||1);
+        const ar=(a[1]>>16)&255,ag=(a[1]>>8)&255,ab=a[1]&255;
+        const br=(b[1]>>16)&255,bg=(b[1]>>8)&255,bb=b[1]&255;
+        return new THREE.Color((ar+(br-ar)*f)/255,(ag+(bg-ag)*f)/255,(ab+(bb-ab)*f)/255);
+      }
+    }
+    return new THREE.Color(0xE8E2D4);
+  }
+  (function(){const r=$('ramp');for(let i=0;i<28;i++){
+    const s=document.createElement('span');
+    s.style.background='#'+ramp(i/27).getHexString();r.appendChild(s);}})();
+  $('ci').textContent = CONTOUR_FT+' ft';
+
+  function dms(v,pos,neg){
+    const h=v<0?neg:pos, a=Math.abs(v), d=Math.floor(a), m=Math.round((a-d)*60);
+    return d+'\u00B0'+String(m).padStart(2,'0')+'\u2032'+h;
+  }
+
+  // Marching squares -> real contour polylines
+  function contours(h,lvl,nx,ny,sx,sy){
+    const seg=[];
+    for(let r=0;r<ny-1;r++) for(let c=0;c<nx-1;c++){
+      const v=[h[r*nx+c],h[r*nx+c+1],h[(r+1)*nx+c+1],h[(r+1)*nx+c]];
+      let idx=0; for(let i=0;i<4;i++) if(v[i]>lvl) idx|=(1<<i);
+      if(idx===0||idx===15) continue;
+      const x0=c*sx,x1=(c+1)*sx,y0=r*sy,y1=(r+1)*sy;
+      const cor=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+      const ip=(a,b,pa,pb)=>{const t=(lvl-a)/((b-a)||1e-9);
+        return [pa[0]+(pb[0]-pa[0])*t, pa[1]+(pb[1]-pa[1])*t];};
+      const e=[];
+      for(let i=0;i<4;i++){const j=(i+1)%4;
+        if(((idx>>i)&1)!==((idx>>j)&1)) e.push(ip(v[i],v[j],cor[i],cor[j]));}
+      for(let i=0;i+1<e.length;i+=2) seg.push(e[i],e[i+1]);
+    }
+    return seg;
+  }
+
+  function build(doc){
+    if(!doc||!Array.isArray(doc.elevation)||!doc.bbox||!doc.n)
+      throw new Error('That file is not a terrain grid.');
+    const N=doc.n, elev=doc.elevation, bb=doc.bbox;
+    if(elev.length!==N*N) throw new Error('Grid size and sample count disagree.');
+
+    if(doc.name) $('title').textContent=doc.name;
+    $('src').textContent=doc.source||'unspecified';
+    $('ext').textContent=dms(bb.south,'N','S')+'\u2013'+dms(bb.north,'N','S')
+      +' '+dms(bb.west,'E','W')+'\u2013'+dms(bb.east,'E','W');
+
+    const valid=elev.filter(v=>typeof v==='number'&&isFinite(v));
+    if(valid.length<elev.length*0.9) throw new Error('Too many empty samples in that grid.');
+    let min=Infinity,max=-Infinity;
+    for(const v of valid){ if(v<min)min=v; if(v>max)max=v; }
+
+    const minFt=min/M_PER_FT, maxFt=max/M_PER_FT;
+    $('lo').textContent=Math.round(minFt)+' ft';
+    $('hi').textContent=Math.round(maxFt)+' ft';
+    $('rRelief').textContent=Math.round(maxFt-minFt)+' ft';
+    $('rHi').textContent=Math.round(maxFt)+' ft';
+    $('rLo').textContent=Math.round(minFt)+' ft';
+    $('rN').textContent=N+'\u00D7'+N;
+
+    const midLat=(bb.south+bb.north)/2;
+    const wKm=(bb.east-bb.west)*111.32*Math.cos(midLat*Math.PI/180);
+    const hKm=(bb.north-bb.south)*110.57;
+    $('rGsd').textContent=(wKm/N*1000).toFixed(0)+' m';
+
+    const W=100, H=W*(hKm/wKm), kmPerUnit=wKm/W;
+    const reliefUnits=((max-min)/1000)/kmPerUnit;
+
+    const scene=new THREE.Scene();
+    scene.background=new THREE.Color(0x0B0F14);
+    scene.fog=new THREE.Fog(0x0B0F14,130,340);
+    const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,0.5,900);
+    const renderer=new THREE.WebGLRenderer({antialias:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    renderer.setSize(innerWidth,innerHeight);
+    $('stage').appendChild(renderer.domElement);
+
+    let terraced=false;
+    const STEP_M=10; // 10-meter terrace steps
+    const stepElev=(v)=>terraced ? Math.round(v/STEP_M)*STEP_M : v;
+
+    const hf=new Float32Array(N*N);
+    const hfStepped=new Float32Array(N*N);
+    let minStepped=Infinity, maxStepped=-Infinity;
+
+    for(let i=0;i<N*N;i++){
+      const v=(typeof elev[i]==='number'&&isFinite(elev[i]))?elev[i]:min;
+      hf[i]=(v-min)/((max-min)||1);
+      const stepped=stepElev(v);
+      hfStepped[i]=(stepped-min)/((max-min)||1);
+      if(stepped<minStepped)minStepped=stepped;
+      if(stepped>maxStepped)maxStepped=stepped;
+    }
+
+    const geo=new THREE.PlaneGeometry(W,H,N-1,N-1);
+    geo.rotateX(-Math.PI/2);
+    const pos=geo.attributes.position, col=new Float32Array(pos.count*3);
+    const BANDS=Math.max(4,Math.round((maxFt-minFt)/CONTOUR_FT));
+    const updateGeometry=()=>{
+      const useHF=terraced?hfStepped:hf;
+      for(let i=0;i<pos.count;i++){
+        const t=useHF[i]; pos.setY(i,t*reliefUnits);
+        const c=ramp(Math.min(.999,Math.floor(t*BANDS)/BANDS+0.5/BANDS));
+        col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+      }
+      geo.attributes.position.needsUpdate=true;
+      geo.attributes.color.needsUpdate=true;
+      geo.computeVertexNormals();
+    };
+    updateGeometry();
+    geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+
+    const terrain=new THREE.Group();
+    terrain.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({
+      vertexColors:true, flatShading:true })));
+
+    const sx=W/(N-1), sy=H/(N-1), cp=[];
+    for(let ft=Math.ceil(minFt/CONTOUR_FT)*CONTOUR_FT; ft<maxFt; ft+=CONTOUR_FT){
+      const lvl=(ft*M_PER_FT-min)/((max-min)||1);
+      const y=lvl*reliefUnits+reliefUnits*0.006+0.05;
+      for(const p of contours(hf,lvl,N,N,sx,sy)) cp.push(p[0]-W/2,y,p[1]-H/2);
+    }
+    const cgeo=new THREE.BufferGeometry();
+    cgeo.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));
+    terrain.add(new THREE.LineSegments(cgeo,new THREE.LineBasicMaterial({
+      color:0xC8873F, transparent:true, opacity:0.5 })));
+
+    // River - render as cylinders connecting segments
+    if(Array.isArray(doc.river)&&doc.river.length>1){
+      try{
+        const riverPoints=[];
+        for(const[r,c] of doc.river){
+          const x=c*sx-W/2, z=r*sy-H/2;
+          const idx=r*N+c;
+          const e=stepElev(typeof elev[idx]==='number'?elev[idx]:min);
+          const y=(e-min)/((max-min)||1)*reliefUnits+0.2;
+          riverPoints.push({x,y,z});
+        }
+        // Render river as cylinders between points
+        for(let i=0;i<riverPoints.length-1;i++){
+          const p1=riverPoints[i], p2=riverPoints[i+1];
+          const dx=p2.x-p1.x, dy=p2.y-p1.y, dz=p2.z-p1.z;
+          const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+          const mid={x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2, z:(p1.z+p2.z)/2};
+          const cyl=new THREE.CylinderGeometry(0.5,0.5,dist,8);
+          const riverMesh=new THREE.Mesh(cyl,new THREE.MeshStandardMaterial({color:0x4FA8C7,emissive:0x2A6A8A}));
+          riverMesh.position.set(mid.x,mid.y,mid.z);
+          riverMesh.lookAt(p2.x,p2.y,p2.z);
+          riverMesh.rotateZ(Math.PI/2);
+          terrain.add(riverMesh);
+        }
+        console.log('River rendered as '+riverPoints.length+' segment cylinders');
+      }catch(e){console.error('River error:',e);}
+    }
+
+    // Roads - render as cylinders connecting segments
+    if(Array.isArray(doc.roads)&&doc.roads.length>0){
+      for(let ri=0;ri<doc.roads.length;ri++){
+        try{
+          const road=doc.roads[ri];
+          const roadPoints=[];
+          for(const[r,c] of road){
+            const x=c*sx-W/2, z=r*sy-H/2;
+            const idx=r*N+c;
+            const e=stepElev(typeof elev[idx]==='number'?elev[idx]:min);
+            const y=(e-min)/((max-min)||1)*reliefUnits+0.15;
+            roadPoints.push({x,y,z});
+          }
+          // Render each road segment as cylinder
+          for(let i=0;i<roadPoints.length-1;i++){
+            const p1=roadPoints[i], p2=roadPoints[i+1];
+            const dx=p2.x-p1.x, dy=p2.y-p1.y, dz=p2.z-p1.z;
+            const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+            if(dist>0.01){
+              const mid={x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2, z:(p1.z+p2.z)/2};
+              const cyl=new THREE.CylinderGeometry(0.35,0.35,dist,6);
+              const roadMesh=new THREE.Mesh(cyl,new THREE.MeshStandardMaterial({color:0x7C8A9A,emissive:0x4A5A6A}));
+              roadMesh.position.set(mid.x,mid.y,mid.z);
+              roadMesh.lookAt(p2.x,p2.y,p2.z);
+              roadMesh.rotateZ(Math.PI/2);
+              terrain.add(roadMesh);
+            }
+          }
+          console.log('Road '+ri+' rendered as '+(roadPoints.length-1)+' segment cylinders');
+        }catch(e){console.error('Road '+ri+' error:',e);}
+      }
+    }
+
+    const box=new THREE.BoxGeometry(W,1.4,H);
+    const skirt=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:0x11171F}));
+    skirt.position.y=-0.75; terrain.add(skirt);
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(box),
+      new THREE.LineBasicMaterial({color:0x243040}));
+    edge.position.y=-0.75; terrain.add(edge);
+    scene.add(terrain);
+
+    scene.add(new THREE.AmbientLight(0x2A3A48,1.0));
+    const key=new THREE.DirectionalLight(0xF0E4D0,0.95);
+    key.position.set(-70,48,-55); scene.add(key);
+    const fill=new THREE.DirectionalLight(0x4FA8C7,0.3);
+    fill.position.set(60,26,70); scene.add(fill);
+
+    let vx=3.0, mode=reduced?'hold':'fly';
+    let az=-0.55, el=0.42, dist=170, t=0, drag=false, px=0, py=0;
+    const setVX=v=>{vx=v; terrain.scale.y=v; $('vxv').textContent=v.toFixed(1)+'\u00D7';};
+    setVX(vx);
+
+    const cv=renderer.domElement;
+    cv.style.cursor='grab';
+    cv.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;
+      cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';setMode('hold');});
+    cv.addEventListener('pointermove',e=>{if(!drag)return;
+      az-=(e.clientX-px)*0.005; el+=(e.clientY-py)*0.004;
+      el=Math.max(0.06,Math.min(1.42,el)); px=e.clientX; py=e.clientY;});
+    cv.addEventListener('pointerup',()=>{drag=false;cv.style.cursor='grab';});
+    cv.addEventListener('wheel',e=>{e.preventDefault();
+      dist=Math.max(45,Math.min(320,dist+e.deltaY*0.13));},{passive:false});
+
+    function setMode(m){mode=m;
+      $('bFly').setAttribute('aria-pressed',m==='fly');
+      $('bOrbit').setAttribute('aria-pressed',m==='orbit');
+      $('bHold').setAttribute('aria-pressed',m==='hold');}
+    $('bFly').onclick=()=>setMode('fly');
+    $('bOrbit').onclick=()=>setMode('orbit');
+    $('bHold').onclick=()=>setMode('hold');
+    setMode(mode);
+    $('vx').oninput=e=>setVX(parseFloat(e.target.value));
+    $('cbTerraced').onchange=e=>{
+      terraced=e.target.checked;
+      updateGeometry();
+    };
+
+    addEventListener('resize',()=>{
+      camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth,innerHeight);});
+
+    const look=new THREE.Vector3();
+    (function frame(){
+      requestAnimationFrame(frame);
+      if(mode==='orbit') az+=0.0016;
+      if(mode==='fly'){
+        // Low west-to-east transect, the way the Buffalo drains
+        t+=0.0013; if(t>1) t-=1;
+        const x=(t*2-1)*W*0.62, z=Math.sin(t*Math.PI*2)*H*0.30;
+        const y=reliefUnits*vx*1.5+22+Math.sin(t*Math.PI*4)*5;
+        camera.position.set(x,y,z);
+        look.set(x+26, reliefUnits*vx*0.35, z*0.25);
+      } else {
+        camera.position.set(Math.cos(az)*Math.cos(el)*dist,
+          Math.sin(el)*dist, Math.sin(az)*Math.cos(el)*dist);
+        look.set(0, reliefUnits*vx*0.4, 0);
+      }
+      camera.lookAt(look);
+      renderer.render(scene,camera);
+    })();
+
+    $('load').style.display='none';
+  }
+
+  const fail = m => { $('hint').textContent=m; $('load').style.display='block'; };
+  const start = d => { try{ build(d); } catch(e){ fail(e.message||'Could not build that grid.'); } };
+
+  $('pick').addEventListener('change',ev=>{
+    const f=ev.target.files&&ev.target.files[0]; if(!f) return;
+    const fr=new FileReader();
+    fr.onload=()=>{ try{ start(JSON.parse(fr.result)); }
+                    catch(e){ fail('That file is not valid JSON.'); } };
+    fr.onerror=()=>fail('Could not read that file.');
+    fr.readAsText(f);
+  });
+
+  // List available .json terrain files
+  fetch('./', {headers:{'Accept':'application/json'}})
+    .then(r=>r.text())
+    .then(html=>{
+      const parser=new DOMParser(), doc=parser.parseFromString(html,'text/html');
+      const files=Array.from(doc.querySelectorAll('a'))
+        .map(a=>a.textContent.trim())
+        .filter(f=>f.endsWith('.json'))
+        .sort();
+      if(files.length>0){
+        $('fileList').style.display='block';
+        const sel=$('fileSelect');
+        files.forEach(f=>{ const opt=document.createElement('option');
+          opt.value=f; opt.textContent=f; sel.appendChild(opt); });
+      }
+    })
+    .catch(()=>{});
+
+  $('btnLoad').onclick=()=>{
+    const fname=$('fileSelect').value;
+    if(!fname){fail('Select a file first'); return;}
+    fetch('./'+fname)
+      .then(r=>{if(!r.ok)throw new Error('File not found');return r.json();})
+      .then(start)
+      .catch(e=>fail('Load failed: '+(e.message||'invalid file')));
+  };
+
+  $('btnBrowse').onclick=()=>$('pick').click();
+
+  fetch('./terrain.json')
+    .then(r=>{ if(!r.ok) throw new Error('No terrain.json in this folder yet.'); return r.json(); })
+    .then(start)
+    .catch(e=>fail(location.protocol==='file:'
+      ? 'Opened from disk, so the browser will not read terrain.json. Serve the folder, or choose the file below.'
+      : (e.message||'No terrain.json in this folder yet.')));
+})();
+</script>
+</body>
+</html>

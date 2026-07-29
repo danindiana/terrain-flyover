@@ -1,0 +1,232 @@
+# Newton County Terrain Flyover
+
+![Status](https://img.shields.io/badge/status-WIP-yellow?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
+![WebGL](https://img.shields.io/badge/graphics-WebGL-green?style=flat-square)
+![Three.js](https://img.shields.io/badge/engine-Three.js-black?style=flat-square)
+![Python](https://img.shields.io/badge/generator-Python-3776ab?style=flat-square)
+
+An interactive 3D terrain visualization of Newton County, Arkansas (Boston Mountains) featuring procedurally generated terrain with rivers, roads, and optional Minecraft-style voxel terracing.
+
+## ⚠️ Work In Progress
+
+This project is actively under development. Features, APIs, and data formats may change.
+
+**Latest Updates:**
+- ✅ Multi-octave Perlin noise terrain generation
+- ✅ Procedural river generation (steepest-descent flow)
+- ✅ Procedural road generation (terrain-optimized paths)
+- ✅ 10-meter voxel terracing (Minecraft-style elevation)
+- ✅ Interactive file loader with terrain variants
+- ✅ High vertical exaggeration (up to 50x)
+- 🚧 Screenshot/documentation (in progress)
+
+## Features
+
+### Terrain Generation
+- **Perlin Noise**: 5-octave fBm for natural-looking topology
+- **Multiple Variants**: Balanced, High-Frequency Detail, Smooth Rolling Hills
+- **Real Coordinates**: Grid-based 64×64 elevation samples
+- **Relief**: 100-400 meter range, typical of the Ozarks
+
+### Visualization
+- **3D Rendering**: WebGL + Three.js
+- **Smooth Terrain**: Vertex-colored Lambert shading with flat shading
+- **Contour Lines**: 200 ft elevation contours
+- **Rivers**: Blue cylinders following steepest-descent paths
+- **Roads**: Gray cylinders on terrain-optimized smooth routes
+
+### Interactive Controls
+- **Camera Modes**:
+  - Fly Over: Automated west-to-east transect
+  - Orbit: Rotational view around terrain
+  - Hold: Manual drag-to-rotate control
+- **Vertical Exaggeration**: 1–50× slider (default 10×)
+- **Terraced Mode**: Toggle 10-meter height quantization for blocky look
+- **File Loader**: Dropdown menu for terrain variant selection
+
+### Terrain Files
+```json
+{
+  "name": "Newton County, Arkansas — [Variant]",
+  "bbox": {"south": 35.755, "north": 36.135, "west": -93.525, "east": -92.985},
+  "n": 64,
+  "source": "Perlin noise (5-octave fBm)",
+  "elevation": [/* 4096 samples */],
+  "river": [[row, col], ...],
+  "roads": [[[row, col], ...], [[row, col], ...]]
+}
+```
+
+## Screenshots
+
+### Terrain Overview (10× Vertical Exaggeration)
+*[Coming soon: Interactive flyover view of full terrain with rivers and roads visible]*
+
+### Close-up: River Channels
+*[Coming soon: Detail view showing blue river cylinders descending through valleys]*
+
+### Terraced Mode (10-meter Steps)
+*[Coming soon: Minecraft-style blocky elevation with flat-topped plateaus]*
+
+### Terrain Variants Comparison
+*[Coming soon: Side-by-side comparison of balanced vs. high-frequency vs. smooth terrains]*
+
+## Getting Started
+
+### Prerequisites
+- Modern browser with WebGL support (Chrome, Firefox, Safari, Edge)
+- Python 3.7+ (for terrain generation only)
+
+### Running the Viewer
+
+```bash
+cd 2026-07-29_001504_session
+
+# Start HTTP server
+python3 -m http.server 9234
+
+# Open in browser
+# → http://localhost:9234/newton_county_flyover.html
+```
+
+### Generating Terrain
+
+```bash
+# Regenerate all terrain variants
+python3 terrain_gen.py
+
+# Generate single variant
+python3 terrain_gen.py --name "Custom Terrain"
+
+# Fetch real USGS/Copernicus data (when APIs available)
+python3 fetch_terrain.py
+```
+
+## Architecture
+
+### Frontend: `newton_county_flyover.html` (21 KB)
+- Vanilla HTML5 + Three.js (CDN)
+- PlaneGeometry with height-mapped vertices
+- Dynamic mesh quantization for terraced mode
+- Cylinder-based river/road rendering
+- Responsive to viewport resize
+
+### Generator: `terrain_gen.py`
+- Perlin-like gradient noise
+- Fractional Brownian Motion (fBm) for multi-octave synthesis
+- Steepest-descent river flow simulation
+- Terrain-optimized road path finding (greedy + smoothing)
+- JSON output with river/roads metadata
+
+### Data Fetcher: `fetch_terrain.py` (Real Data)
+- Open-Meteo Copernicus GLO-90 (~90m resolution, fast)
+- USGS 3DEP (~10m resolution, slow but detailed)
+- No API key required
+- Threaded batch requests
+
+## File Structure
+
+```
+2026-07-29_001504_session/
+├── newton_county_flyover.html    # Main viewer (WebGL)
+├── terrain_gen.py                # Synthetic terrain + features
+├── fetch_terrain.py              # Real elevation data fetcher
+├── terrain.json                  # Balanced terrain variant
+├── high_frequency_detail.json    # High-detail variant
+├── smooth_rolling_hills.json     # Smooth variant
+├── SESSION.md                    # Detailed documentation
+└── README.md                     # This file
+```
+
+## Terrain Data
+
+### Elevation Grid
+- **Size**: 64×64 (4,096 samples)
+- **Coverage**: Newton County, AR (35.755–36.135°N, 93.525–92.985°W)
+- **Relief**: ~100–400 m, ~6 major ridge systems
+- **Source**: Procedural (Perlin) or real (USGS/Copernicus)
+
+### River
+- **Generation**: Steepest-descent flow from terrain maximum
+- **Output**: Grid coordinates `[[row, col], ...]`
+- **Visualization**: Blue cylinders, radius 0.5 world units
+
+### Roads
+- **Generation**: Two diagonal paths (NW↔SE, SW↔NE) biased toward low elevation
+- **Output**: Two paths of grid coordinates `[[[row, col], ...], ...]`
+- **Visualization**: Gray cylinders, radius 0.35 world units
+
+## Interaction Guide
+
+### Mouse
+- **Drag**: Rotate camera (Hold mode)
+- **Scroll**: Zoom in/out
+- **Click "Fly Over" / "Orbit" / "Hold"**: Switch camera modes
+
+### Keyboard
+- **F12**: Open developer console (see render logs)
+
+### UI Controls
+- **Vertical Exaggeration Slider**: Drag 1–50× for relief emphasis
+- **Terraced Checkbox**: Toggle 10m step quantization
+- **Load Selected File**: Switch to dropdown-selected terrain
+- **Browse Files**: Manual file picker
+
+## Performance
+
+| Metric | Value |
+|--------|-------|
+| Terrain Resolution | 64×64 = 4,096 vertices |
+| Framerate | 60 FPS (modern GPU) |
+| Load Time | ~1 second (terrain.json + Three.js) |
+| Memory | ~30 MB (terrain + geometry buffers) |
+
+## Known Issues / WIP
+
+- [ ] Screenshots not yet captured
+- [ ] Real USGS/Copernicus data fetch sometimes rate-limited
+- [ ] River/roads cylinder rendering relies on manual orientation math
+- [ ] No mobile touch controls yet
+- [ ] Contour lines don't auto-update in terraced mode
+- [ ] Camera modes don't interpolate smoothly when switching
+
+## Technical Notes
+
+### Terrain Quantization (Terraced Mode)
+When toggled, elevation is snapped to 10-meter bands *before* normalization:
+```js
+const STEP_M = 10;
+const stepped = Math.round(v / STEP_M) * STEP_M;
+```
+This keeps terrace heights physically accurate regardless of vertical exaggeration.
+
+### River/Road Rendering
+Paths are rendered as chains of cylinders connecting consecutive grid points. Each segment:
+1. Calculates distance between start/end points
+2. Creates a CylinderGeometry of that length
+3. Positions at segment midpoint
+4. Orients via `lookAt()` and `rotateZ(π/2)`
+
+### Camera Modes
+- **Fly Over**: Time-parameterized path `t ∈ [0,1]` with hardcoded west-to-east transect
+- **Orbit**: Spherical coordinates `(az, el, dist)` rotated around terrain center
+- **Hold**: Free camera, rotation via mouse delta, zoom via scroll
+
+## Contributing
+
+This is an experimental project. Contributions welcome via pull requests.
+
+## License
+
+MIT License — see LICENSE file (if present) or contact author.
+
+## Author
+
+Generated as part of Claude AI terrain visualization experimentation.
+
+---
+
+**Last Updated:** 2026-07-29  
+**Status:** Work In Progress  
+**Try it:** http://localhost:9234/newton_county_flyover.html

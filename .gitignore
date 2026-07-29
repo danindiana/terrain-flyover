@@ -1,0 +1,36 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.sublime-workspace
+
+# Temporary
+.tmp/
+*.log
+*.pid
+
+# Node (if added later)
+node_modules/
+package-lock.json
+
+# User screenshots/captures
+screenshots/
+*.png
+*.jpg
