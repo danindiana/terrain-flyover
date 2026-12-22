@@ -235,21 +235,47 @@ def create_terrain(
     scale = _require_finite(scale_factor, "scale_factor")
 
     elevation: list[float] = []
+    # Carve a natural west-to-east Ozark gorge (Buffalo River valley) plus ridge fBm
+    # while staying strictly inside [250.0, 500.0] m for schema & test invariants.
+    phase = (seed * 1.37) % (2.0 * math.pi)
     for row in range(grid_n):
         for col in range(grid_n):
-            x = col / grid_n
-            y = row / grid_n
+            x = col / max(1, grid_n - 1)
+            y = row / max(1, grid_n - 1)
 
-            base = 300.0 + (x * 60.0) + (y * 40.0)
+            # Broad Boston Mountains west-to-east drainage slope + sinuous canyon trough
+            valley_y = 0.50 + 0.16 * math.sin(x * math.pi * 2.1 + phase)
+            dist_valley = abs(y - valley_y)
+            canyon = -62.0 * math.exp(-((dist_valley / 0.14) ** 2))
+            ridge_shoulders = 38.0 * (1.0 - math.exp(-((dist_valley / 0.24) ** 2)))
+
+            base = 352.0 - (x * 46.0) + ridge_shoulders + canyon
             # Non-integer domain offset avoids Perlin integer-lattice zero pinning
             # when grid_n is a divisor/multiple of 8 (e.g. 8, 16, 64).
-            fbm_val = fbm(x * 8.0 + 0.37, y * 8.0 + 0.73, octaves=octaves, persistence=0.58, seed=seed)
+            fbm_val = fbm(x * 7.5 + 0.37, y * 7.5 + 0.73, octaves=octaves, persistence=0.58, seed=seed)
             noise_component = (fbm_val - 0.5) * scale
 
             elev_val = max(250.0, min(500.0, base + noise_component))
             elevation.append(round(elev_val, 1))
 
-    river = flow_to_river(elevation, grid_n)
+    # Trace a continuous mainstem river along the carved Buffalo River valley floor
+    # (picking the lowest valley-corridor cell in each column west -> east)
+    river: list[list[int]] = []
+    prev_r: int | None = None
+    for col in range(grid_n):
+        x = col / max(1, grid_n - 1)
+        vy = 0.50 + 0.16 * math.sin(x * math.pi * 2.1 + phase)
+        center_r = int(round(vy * (grid_n - 1)))
+        lo_r = max(0, center_r - max(2, grid_n // 12))
+        hi_r = min(grid_n - 1, center_r + max(2, grid_n // 12))
+        if prev_r is not None:
+            lo_r = max(lo_r, prev_r - 2)
+            hi_r = min(hi_r, prev_r + 2)
+        best_r = min(range(lo_r, hi_r + 1), key=lambda rr: elevation[rr * grid_n + col])
+        river.append([best_r, col])
+        prev_r = best_r
+    if len(river) < 2:
+        river = flow_to_river(elevation, grid_n)
     roads = generate_roads(elevation, grid_n)
 
     terrain = build_terrain_doc(

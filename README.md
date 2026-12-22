@@ -1,25 +1,25 @@
 # Newton County Terrain Flyover
 
-![Status](https://img.shields.io/badge/status-WIP-yellow?style=flat-square)
+![Status](https://img.shields.io/badge/status-active-brightgreen?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![WebGL](https://img.shields.io/badge/graphics-WebGL-green?style=flat-square)
 ![Three.js](https://img.shields.io/badge/engine-Three.js-black?style=flat-square)
 ![Python](https://img.shields.io/badge/generator-Python-3776ab?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-94%20passed-brightgreen?style=flat-square)
 
-An interactive 3D terrain visualization of Newton County, Arkansas (Boston Mountains) featuring procedurally generated terrain with rivers, roads, and optional Minecraft-style voxel terracing.
+An interactive 3D topographic relief visualization of Newton County, Arkansas (Boston Mountains & Buffalo River watershed) featuring carved watershed terrain generation, continuous spline rivers & ridge roads, 200 ft marching-squares contours, dynamic sun hillshading, live cursor elevation/coordinate probing, and optional 10-meter stepped terracing.
 
-## ⚠️ Work In Progress
+## Highlights & Features
 
-This project is actively under development. Features, APIs, and data formats may change.
-
-**Latest Updates:**
-- ✅ Multi-octave Perlin noise terrain generation
-- ✅ Procedural river generation (steepest-descent flow)
-- ✅ Procedural road generation (terrain-optimized paths)
-- ✅ 10-meter voxel terracing (Minecraft-style elevation)
-- ✅ Interactive file loader with terrain variants
-- ✅ High vertical exaggeration (up to 50x)
-- 🚧 Screenshot/documentation (in progress)
+- **96×96 Carved Watershed Terrain (`terrain_gen.py`)**: Multi-octave fBm Perlin relief with a sinuous west-to-east carved Buffalo River gorge, continuous 96-node river spline, and terrain-hugging diagonal ridge roads across three bundled variants (`terrain.json`, `high_frequency_detail.json`, `smooth_rolling_hills.json`).
+- **Real-Data Elevation Fetcher (`fetch_terrain.py`)**: Stdlib-only HTTPS fetcher with SSRF allowlist & atomic JSON writes for Copernicus GLO-90 (~90 m) and USGS 3DEP (~10 m).
+- **Interactive WebGL Viewer (`newton_county_flyover.html`)**:
+  - ACES Filmic tone-mapped Three.js rendering with three-point topographic relief lighting + interactive **Sun Azimuth (0°–360°)** slider
+  - **Smooth vs. Flat Shading**, **200 ft Contours**, and **Terraced (10 m steps)** real-time toggles
+  - Continuous `CatmullRomCurve3` `TubeGeometry` spline rendering for the Buffalo River and ridge roads
+  - **Live Cursor Raycast Probe** displaying real-time elevation (ft & m) and DMS latitude/longitude under the mouse
+  - **In-HUD Dataset Switcher**, **PNG Snapshot Export (`P`)**, and full keyboard shortcuts (`F` Fly, `O` Orbit, `Space` Hold, `T` Terraced, `S` Smooth, `C` Contours, `R` Reset, `H` Hide HUD)
+- **Offline Test Suite (`tests/`)**: 94 pytest tests covering noise determinism, hydrology, SSRF URL/redirect guards, atomic JSON I/O, and Node JS syntax/XSS checks.
 
 ## Features
 
